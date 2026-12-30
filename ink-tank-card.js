@@ -1,6 +1,6 @@
 /* Ink Tank Card – printer with ink or toner levels, an estimate how long they last and printed pages.
    All Home Assistant languages, follows the user's language.  MIT License – see LICENSE */
-const ITC_VERSION = '1.0.0';
+const ITC_VERSION = '1.1.0';
 // English and German are built in. All other languages of Home Assistant are in ink-tank-card-lang.js (made from translations/*.json) and are loaded when needed.
 const ITC_ALIAS = { 'es-419': 'es', gsw: 'de', nn: 'nb', no: 'nb' };
 const ITC_CODES = ['af', 'ar', 'bg', 'bn', 'bs', 'ca', 'cs', 'cy', 'da', 'el', 'eo', 'es', 'et', 'eu', 'fa', 'fi', 'fr', 'fy', 'ga', 'gl', 'he', 'hi', 'hr', 'hu', 'hy', 'id', 'is', 'it', 'ja', 'ka', 'ko', 'lb', 'lt', 'lv', 'mk', 'ml', 'ms', 'nb', 'nl', 'pl', 'pt', 'pt-BR', 'ro', 'ru', 'sk', 'sl', 'sq', 'sr', 'sr-Latn', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-Hans', 'zh-Hant'];
@@ -157,8 +157,9 @@ button{font:inherit;font-size:13px;border:0;border-radius:99px;padding:7px 14px;
 svg text{font-family:inherit}`;
 const ITC_COL = [['black', /black|schwarz|noir|negro|nero|zwart|(^|[_\s])(bk|k|pk|mk)([_\s]|$)/, '#30343b'], ['cyan', /cyan|zyan|(^|[_\s])c([_\s]|$)/, '#00a3d9'], ['magenta', /magenta|(^|[_\s])m([_\s]|$)/, '#d6249f'], ['yellow', /yellow|gelb|jaune|amarillo|giallo|geel|(^|[_\s])y([_\s]|$)/, '#f2c200']];
 const itcInk = (h, i) => { const s = h.states[i], t = `${ITC_REG(h, i).translation_key || ''} ${i.split('.')[1]} ${s.attributes.friendly_name || ''}`.toLowerCase(); return i.startsWith('sensor.') && s.attributes.unit_of_measurement === '%' && !/drum|trommel|waste|belt|fuser|battery|humidity|signal/.test(t) && (/ink|toner|tinte|cartridge|patrone|marker/.test(t) || s.attributes.marker_type || ITC_COL.some((c) => c[1].test(t))); };
+const itcIs = (h, i) => i.startsWith('sensor.') && /printer|drucker|status|current_state/.test(i) && ITC_SIB(h, i).filter((e) => itcInk(h, e)).length > 0 && !itcInk(h, i);
 class InkTankCard extends HTMLElement {
-  static getStubConfig(h) { const S = (h && h.states) || {}; return { entity: Object.keys(S).find((i) => i.startsWith('sensor.') && /printer|drucker|status|current_state/.test(i) && ITC_SIB(h, i).filter((e) => itcInk(h, e)).length > 0 && !itcInk(h, i)) || '' }; }
+  static getStubConfig(h) { const S = (h && h.states) || {}; return { entity: Object.keys(S).find((i) => itcIs(h, i)) || '' }; }
   static getConfigForm() {
     const E = (o) => ({ entity: { filter: { domain: 'sensor' }, ...o } });
     return ITC_FORMOF((T) => [
@@ -259,6 +260,6 @@ ${chips ? `<div class="cps">${chips}</div>` : ''}${msg ? `<div class="mu es">�
 }
 if (!customElements.get('ink-tank-card')) customElements.define('ink-tank-card', InkTankCard);
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === 'ink-tank-card')) window.customCards.push({ type: 'ink-tank-card', name: 'Ink Tank Card', description: 'Printer with ink or toner levels, an estimate how long they last and printed pages', preview: true, documentationURL: 'https://github.com/matthiasnattke/ink-tank-card' });
+if (!window.customCards.some((c) => c.type === 'ink-tank-card')) window.customCards.push({ type: 'ink-tank-card', name: 'Ink Tank Card', description: 'Printer with ink or toner levels, an estimate how long they last and printed pages', preview: true, documentationURL: 'https://github.com/matthiasnattke/ink-tank-card', getEntitySuggestion: (h, id) => { const e = !h || !h.states || !h.states[id] ? null : itcIs(h, id) ? id : itcInk(h, id) ? ITC_SIB(h, id).find((i) => itcIs(h, i)) : null; return e ? { config: { type: 'custom:ink-tank-card', entity: e } } : null; } });
 console.info(`%c INK-TANK-CARD %c ${ITC_VERSION} `, 'color:#fff;background:#00718f;font-weight:700', 'color:#00718f;background:#fff');
 { const el = document.querySelector('home-assistant'); if (el && el.hass) ITC_LANG(el.hass); }
